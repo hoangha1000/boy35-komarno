@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Boy35 Komárno — Quản Lý Thu Chi Tiệm Tóc</title>
+  <meta name="description" content="Phần mềm tính toán doanh số, thu chi cửa hàng tóc, chi phí đầu vào mở quán và chia lợi nhuận 2 người cho Boy35 Komárno." />
+  <meta name="theme-color" content="#0F0F12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Boy35" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="app-locked-check">
+  <!-- Login / Lock Screen (chỉ bật khi mở bản online có mã hóa hoặc khi bấm Khóa app) -->
+  <div class="lock-screen" id="lockScreen" aria-hidden="true">
+    <div class="lock-card">
+      <img src="./icons/icon-192.png" onerror="this.src='./icons/icon.svg'" alt="Boy35 Komárno" class="lock-logo" />
+      <h1 class="lock-title">Boy35 Komárno</h1>
+      <p class="lock-subtitle">Nhập tên đăng nhập & mã khóa để xem thu chi</p>
+      <form id="loginForm" class="lock-form" autocomplete="on">
+        <div class="field">
+          <label for="loginUser">Tên đăng nhập</label>
+          <input type="text" id="loginUser" class="input" placeholder="admin" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="loginPass">Mật khẩu / Mã khóa</label>
+          <div style="position:relative;">
+            <input type="password" id="loginPass" class="input" placeholder="••••••" autocomplete="current-password" required style="padding-right:42px;" />
+            <button type="button" id="toggleLoginPass" aria-label="Hiện/ẩn mật khẩu" style="position:absolute; right:6px; top:50%; transform:translateY(-50%); background:transparent; border:0; color:var(--text-muted); cursor:pointer; padding:4px 6px;">👁</button>
+          </div>
+        </div>
+        <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-muted); cursor:pointer;">
+          <input type="checkbox" id="loginRemember" checked style="width:16px; height:16px;" />
+          Ghi nhớ đăng nhập trên máy này
+        </label>
+        <div class="lock-error" id="loginError"></div>
+        <button type="submit" class="btn btn-primary" id="loginSubmitBtn" style="width:100%; padding:11px; font-size:14px;">
+          🔓 Mở khóa phần mềm
+        </button>
+      </form>
+      <div class="lock-foot">Dữ liệu được mã hóa AES-256-GCM · Chỉ người có mã khóa mới xem được</div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Sidebar (Desktop) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="./icons/icon-192.png" onerror="this.src='./icons/icon.svg'" alt="Boy35 Komárno" class="brand-logo" />
+        <div class="brand-text">
+          <h1 id="sidebarShopName">Boy35 Komárno</h1>
+          <span>Quản lý thu chi tiệm tóc</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="sidebarNav">
+        <button class="nav-item active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          Tổng quan
+        </button>
+        <button class="nav-item" data-view="revenue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          Doanh số ngày
+        </button>
+        <button class="nav-item" data-view="expenses">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg>
+          Chi phí tháng
+        </button>
+        <button class="nav-item" data-view="startup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Vốn đầu vào
+        </button>
+        <button class="nav-item" data-view="split">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Chia 2 người
+        </button>
+        <button class="nav-item" data-view="staff">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+          Thợ, Quỹ & Lịch hẹn
+        </button>
+        <button class="nav-item" data-view="reports">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6M9 15l3 3 3-3"/></svg>
+          Xuất báo cáo
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Cài đặt
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-badge" id="syncBadge">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncText">Chế độ cục bộ</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:0 4px; font-size:11px; color:var(--text-soft);">
+          <span>Phiên bản</span>
+          <strong class="num" id="sidebarVersionLabel">v2.3.0</strong>
+        </div>
+        <button class="btn btn-sm" id="themeToggleSidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          Đổi giao diện Sáng/Tối
+        </button>
+        <button class="btn btn-sm btn-danger" id="lockAppSidebar" style="display:none;">
+          🔒 Khóa / Đăng xuất
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <img src="./icons/icon-192.png" onerror="this.src='./icons/icon.svg'" alt="Boy35" class="mobile-brand-logo" />
+          <h2 class="page-title" id="pageTitle">Tổng quan</h2>
+        </div>
+
+        <div class="topbar-right">
+          <div class="month-picker" title="Chọn tháng xem số liệu">
+            <button id="prevMonthBtn" aria-label="Tháng trước">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <span class="month-label num" id="currentMonthLabel">Tháng 12/2026</span>
+            <button id="nextMonthBtn" aria-label="Tháng sau">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+          <button class="btn btn-update" id="topUpdateBtn" title="Kiểm tra & cập nhật số liệu mới / phiên bản mới">
+            <span class="update-dot"></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+            <span class="btn-label-hide-mobile">Cập nhật</span>
+          </button>
+          <button class="btn btn-primary" id="quickAddBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span class="btn-label-hide-mobile">Nhập nhanh</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="update-banner" id="updateBanner">
+          <div class="update-banner-text">
+            <strong id="updateBannerTitle">Có bản cập nhật mới cho Boy35 Komárno!</strong>
+            <span id="updateBannerDesc" class="text-muted">Bấm "Cập nhật ngay" để tải số liệu & phiên bản mới nhất.</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-sm" id="dismissUpdateBtn">Để sau</button>
+            <button class="btn btn-sm btn-primary" id="applyUpdateBtn">Cập nhật ngay</button>
+          </div>
+        </div>
+
+        <!-- ===== DASHBOARD VIEW ===== -->
+        <section class="view active" id="view-dashboard">
+          <div class="tip-banner">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <div>
+              <strong>Gửi ảnh để tự động điền số liệu:</strong> Anh cứ gửi ảnh sổ tay doanh số, hóa đơn mua đồ hoặc chi phí mở quán trong chat — em sẽ cập nhật thẳng vào file <code>data/boy35-data.json</code> để mở lại app là thấy đủ số liệu.
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="dashboardKpis"></div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Chia lợi nhuận ròng tháng này (2 người)</h3>
+                <div class="card-subtitle" id="dashSplitSubtitle">Sau khi trừ toàn bộ chi phí hàng tháng</div>
+              </div>
+              <button class="btn btn-sm" data-goto="split">Xem chi tiết chia lãi</button>
+            </div>
+            <div class="partner-split-grid" id="dashPartnerSplit"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Biểu đồ thu chi 6 tháng gần nhất</h3>
+                  <div class="card-subtitle">So sánh Doanh thu, Chi phí và Lợi nhuận</div>
+                </div>
+              </div>
+              <div class="chart-container" id="monthlyChart"></div>
+              <div class="chart-legend">
+                <span><span class="legend-dot" style="background: var(--green);"></span>Doanh thu</span>
+                <span><span class="legend-dot" style="background: var(--red);"></span>Chi phí</span>
+                <span><span class="legend-dot" style="background: var(--gold);"></span>Lãi ròng</span>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Tiến độ hoàn vốn mở quán</h3>
+                  <div class="card-subtitle">Tổng chi phí đầu vào so với lãi lũy kế</div>
+                </div>
+                <button class="btn btn-sm" data-goto="startup">Quản lý vốn</button>
+              </div>
+              <div id="dashStartupProgress"></div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Cơ cấu chi phí tháng này</h3>
+                  <div class="card-subtitle">Phân theo từng nhóm chi tiêu</div>
+                </div>
+              </div>
+              <div id="dashExpenseBreakdown"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Ghi chép gần đây</h3>
+                  <div class="card-subtitle">Doanh số & chi phí mới nhất trong tháng</div>
+                </div>
+                <button class="btn btn-sm" data-goto="revenue">Xem tất cả</button>
+              </div>
+              <div id="dashRecentActivity"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== REVENUE VIEW ===== -->
+        <section class="view" id="view-revenue">
+          <div class="kpi-grid" id="revenueKpis"></div>
+
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <input type="text" class="input search-input" id="revenueSearch" placeholder="Tìm ghi chú, dịch vụ, ngày..." />
+                <select class="select" id="revenueSourceFilter" style="width:auto;">
+                  <option value="all">Tất cả nguồn</option>
+                  <option value="manual">Tự nhập</option>
+                  <option value="photo">Từ ảnh</option>
+                </select>
+              </div>
+              <div class="toolbar-group">
+                <button class="btn btn-primary" id="addRevenueBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Thêm doanh số ngày
+                </button>
+              </div>
+            </div>
+            <div id="revenueTableContainer"></div>
+          </div>
+        </section>
+
+        <!-- ===== EXPENSES VIEW ===== -->
+        <section class="view" id="view-expenses">
+          <div class="kpi-grid" id="expenseKpis"></div>
+          <div id="expensePayerSummary" style="margin-bottom:16px;"></div>
+
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <input type="text" class="input search-input" id="expenseSearch" placeholder="Tìm khoản chi..." />
+                <select class="select" id="expenseCategoryFilter" style="width:auto;">
+                  <option value="all">Tất cả danh mục</option>
+                </select>
+              </div>
+              <div class="toolbar-group">
+                <button class="btn" id="copyRecurringBtn" title="Chép các khoản chi cố định từ tháng trước sang tháng này">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  Chép chi cố định tháng trước
+                </button>
+                <button class="btn btn-primary" id="addExpenseBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Thêm chi phí
+                </button>
+              </div>
+            </div>
+            <div id="expenseTableContainer"></div>
+          </div>
+        </section>
+
+        <!-- ===== STARTUP COSTS VIEW ===== -->
+        <section class="view" id="view-startup">
+          <div class="kpi-grid" id="startupKpis"></div>
+
+          <div class="card" id="startupBalanceCard"></div>
+
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-group">
+                <input type="text" class="input search-input" id="startupSearch" placeholder="Tìm chi phí đầu vào..." />
+                <select class="select" id="startupCategoryFilter" style="width:auto;">
+                  <option value="all">Tất cả hạng mục</option>
+                </select>
+              </div>
+              <div class="toolbar-group">
+                <button class="btn btn-primary" id="addStartupBtn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Thêm chi phí đầu vào
+                </button>
+              </div>
+            </div>
+            <div id="startupTableContainer"></div>
+          </div>
+        </section>
+
+        <!-- ===== PARTNER SPLIT VIEW ===== -->
+        <section class="view" id="view-split">
+          <div id="splitContent"></div>
+        </section>
+
+        <!-- ===== STAFF, CASH HANDOVER & BOOKINGS VIEW ===== -->
+        <section class="view" id="view-staff">
+          <div class="kpi-grid" id="staffKpis"></div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Tổng hợp theo thợ (Doanh số, Tip & Ứng lương)</h3>
+                <div class="card-subtitle">Tách riêng thợ (như Hoàn) với 2 người góp vốn chia lãi (Kiên & Xô)</div>
+              </div>
+              <button class="btn btn-sm btn-primary" onclick="openEntryModal('expense', null, { category: 'salary', title: 'Ứng lương thợ ' })">+ Ghi ứng / trả lương thợ</button>
+            </div>
+            <div id="staffSummaryContainer"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Đối soát tiền mặt thực tế & Bàn giao thu quỹ</h3>
+                <div class="card-subtitle">Theo dõi từng đợt chốt tiền mặt (ví dụ: TM thu − Hoàn ứng = thực tế chủ lấy)</div>
+              </div>
+              <button class="btn btn-sm btn-primary" id="addHandoverBtn">+ Ghi bàn giao tiền mặt</button>
+            </div>
+            <div id="handoverSummaryBar"></div>
+            <div id="handoverTableContainer"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Lịch khách đặt hẹn</h3>
+                <div class="card-subtitle">Chạm vào số điện thoại trên điện thoại để gọi ngay cho khách</div>
+              </div>
+              <button class="btn btn-sm btn-primary" id="addBookingBtn">+ Thêm khách đặt lịch</button>
+            </div>
+            <div id="bookingsTableContainer"></div>
+          </div>
+        </section>
+
+        <!-- ===== REPORTS VIEW ===== -->
+        <section class="view" id="view-reports">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Xuất báo cáo tháng <span id="reportMonthSpan" class="num"></span></h3>
+                <div class="card-subtitle">Tổng hợp doanh số, chi phí, lợi nhuận ròng và số tiền chia cho 2 người</div>
+              </div>
+            </div>
+
+            <div class="export-grid">
+              <div class="export-card">
+                <h4>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h8"/></svg>
+                  Xuất file Excel (.CSV chuẩn tiếng Việt)
+                </h4>
+                <p>Mở trực tiếp bằng Microsoft Excel, Google Sheets hoặc Apple Numbers không lỗi dấu. Gồm doanh thu từng ngày, chi phí tháng, vốn đầu vào và bảng chia 2 người.</p>
+                <button class="btn btn-primary" id="exportCsvBtn">Tải file Excel tháng này</button>
+              </div>
+
+              <div class="export-card">
+                <h4>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--gold-light)" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                  Xuất PDF / In báo cáo A4
+                </h4>
+                <p>Tạo bản báo cáo tài chính khổ A4 sạch đẹp có tên tiệm Boy35 Komárno, bảng chi tiết và ô ký xác nhận của 2 người làm chung.</p>
+                <button class="btn" id="printReportBtn">In / Lưu file PDF</button>
+              </div>
+
+              <div class="export-card">
+                <h4>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  Sao chép tóm tắt gửi tin nhắn
+                </h4>
+                <p>Sao chép bản tổng kết ngắn gọn để dán thẳng vào Zalo, Messenger, WhatsApp hoặc Viber gửi cho người làm chung.</p>
+                <button class="btn" id="copySummaryBtn">Sao chép tóm tắt tháng</button>
+              </div>
+
+              <div class="export-card">
+                <h4>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  Sao lưu / Đồng bộ giữa PC, iOS, Android
+                </h4>
+                <p>Xuất toàn bộ dữ liệu thành 1 file <code>.json</code> để chuyển sang điện thoại, máy tính khác hoặc sao lưu an toàn.</p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn" id="exportJsonBtn">Xuất sao lưu JSON</button>
+                  <button class="btn" id="importJsonBtn">Nhập file JSON</button>
+                  <input type="file" id="importJsonFile" accept=".json,application/json" style="display:none;" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Xem trước bản tóm tắt tháng</h3>
+                <div class="card-subtitle">Số liệu cập nhật tự động theo tháng đang chọn</div>
+              </div>
+            </div>
+            <pre class="summary-pre" id="summaryPreview"></pre>
+          </div>
+        </section>
+
+        <!-- ===== SETTINGS VIEW ===== -->
+        <section class="view" id="view-settings">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Cấu hình tiệm tóc & chia lợi nhuận</h3>
+                <div class="card-subtitle">Áp dụng cho toàn bộ báo cáo và cách tính</div>
+              </div>
+            </div>
+            <form id="settingsForm" class="form-grid">
+              <div class="field">
+                <label>Tên quán / Phần mềm</label>
+                <input class="input" id="setShopName" required />
+              </div>
+              <div class="field">
+                <label>Địa chỉ</label>
+                <input class="input" id="setAddress" />
+              </div>
+              <div class="field">
+                <label>Đơn vị tiền tệ</label>
+                <select class="select" id="setCurrency">
+                  <option value="€">EUR (€) — Euro / Slovakia</option>
+                  <option value="Kč">CZK (Kč) — Séc</option>
+                  <option value="Ft">HUF (Ft) — Hungary</option>
+                  <option value="₫">VND (₫) — Việt Nam</option>
+                  <option value="$">USD ($) — Đô la Mỹ</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Trích lại tái đầu tư / trả vốn mỗi tháng (%)</label>
+                <input type="number" min="0" max="100" step="1" class="input num" id="setReinvest" />
+              </div>
+              <div class="field">
+                <label>Tên Người 1</label>
+                <input class="input" id="setP1Name" required />
+              </div>
+              <div class="field">
+                <label>Tỷ lệ chia Người 1 (%)</label>
+                <input type="number" min="0" max="100" step="0.5" class="input num" id="setP1Share" required />
+              </div>
+              <div class="field">
+                <label>Tên Người 2</label>
+                <input class="input" id="setP2Name" required />
+              </div>
+              <div class="field">
+                <label>Tỷ lệ chia Người 2 (%)</label>
+                <input type="number" min="0" max="100" step="0.5" class="input num" id="setP2Share" required />
+              </div>
+              <div class="field full">
+                <label>Danh sách thợ cắt tóc (cách nhau bằng dấu phẩy)</label>
+                <input class="input" id="setStaffList" placeholder="Hoàn" />
+              </div>
+              <div class="field full">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:500; color:var(--text);">
+                  <input type="checkbox" id="setIncludeTip" style="width:16px; height:16px;" />
+                  Cộng tiền Tip vào tổng doanh thu để chia chung cho 2 người (tắt = thợ nào nhận tip giữ riêng)
+                </label>
+              </div>
+              <div class="field full" style="flex-direction:row; justify-content:flex-end; gap:10px; margin-top:4px;">
+                <button type="submit" class="btn btn-primary">Lưu cài đặt</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Cách cài phần mềm lên Máy tính, iPhone (iOS) & Android</h3>
+                <div class="card-subtitle">Cài dạng ứng dụng (PWA) dùng mượt như app gốc</div>
+              </div>
+            </div>
+            <div class="guide-grid">
+              <div class="guide-box">
+                <h5>💻 Máy tính (Windows / Mac)</h5>
+                <ol>
+                  <li>Nháy đúp file <code>Start-Boy35.bat</code> để chạy máy chủ đồng bộ.</li>
+                  <li>Trình duyệt Chrome / Edge mở trang <code>http://localhost:3535</code>.</li>
+                  <li>Nhấn biểu tượng <strong>Cài đặt ứng dụng</strong> trên thanh địa chỉ để ghim icon Boy35 ra Desktop.</li>
+                </ol>
+              </div>
+              <div class="guide-box">
+                <h5>🍎 iPhone / iPad (iOS)</h5>
+                <ol>
+                  <li>Mở địa chỉ mạng LAN hiển thị trên cửa sổ Start-Boy35 bằng <strong>Safari</strong> (cùng Wi-Fi với máy tính).</li>
+                  <li>Bấm nút <strong>Chia sẻ (Share)</strong> ở thanh dưới.</li>
+                  <li>Chọn <strong>Thêm vào MH chính (Add to Home Screen)</strong>.</li>
+                </ol>
+              </div>
+              <div class="guide-box">
+                <h5>🤖 Android</h5>
+                <ol>
+                  <li>Mở địa chỉ mạng LAN bằng <strong>Chrome</strong> (cùng Wi-Fi với máy tính).</li>
+                  <li>Bấm menu 3 chấm góc phải trên.</li>
+                  <li>Chọn <strong>Cài đặt ứng dụng / Thêm vào màn hình chính</strong>.</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Phiên bản & Cập nhật phần mềm</h3>
+                <div class="card-subtitle">Làm mới số liệu mới nhất từ file hoặc nâng cấp phiên bản app trên PC, iOS, Android</div>
+              </div>
+              <span class="badge badge-gold num" id="settingsVersionBadge">v2.3.0</span>
+            </div>
+            <div class="partner-split-grid" style="margin-bottom:14px;">
+              <div class="partner-box" style="padding:11px 13px;">
+                <span class="text-muted" style="font-size:11.5px;">Phiên bản đang chạy</span>
+                <strong class="num" id="appVersionLabel">v2.3.0</strong>
+              </div>
+              <div class="partner-box" style="padding:11px 13px;">
+                <span class="text-muted" style="font-size:11.5px;">Cập nhật số liệu gần nhất</span>
+                <strong class="num" id="dataUpdatedAtLabel">—</strong>
+              </div>
+            </div>
+            <div id="updateNotesLabel" style="font-size:12.5px; color:var(--text-muted); margin-bottom:14px;"></div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-primary" id="forceUpdateBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+                Cập nhật & Làm mới toàn bộ (App + Số liệu)
+              </button>
+              <button class="btn" id="checkUpdateBtn">Kiểm tra bản mới</button>
+              <button class="btn" id="reloadFileBtn">Chỉ tải lại số liệu (JSON)</button>
+              <button class="btn" id="loadSampleBtn">Nạp dữ liệu mẫu để xem thử</button>
+              <button class="btn btn-danger" id="resetDataBtn">Xóa sạch dữ liệu</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="bnav-item active" data-view="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Tổng quan</span>
+    </button>
+    <button class="bnav-item" data-view="revenue">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      <span>Doanh số</span>
+    </button>
+    <button class="bnav-item" data-view="expenses">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/></svg>
+      <span>Chi phí</span>
+    </button>
+    <button class="bnav-item" data-view="split">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>
+      <span>Chia lãi</span>
+    </button>
+    <button class="bnav-item" id="mobileMoreBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/><circle cx="5" cy="12" r="1.5"/></svg>
+      <span>Thêm</span>
+    </button>
+  </nav>
+
+  <!-- Modal: Quick Add / Edit Entry -->
+  <div class="modal-backdrop" id="entryModalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="entryModalTitle">Nhập nhanh số liệu</h3>
+        <button class="btn btn-ghost btn-icon" id="closeEntryModal" aria-label="Đóng">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs-inline" id="entryTypeTabs">
+          <button type="button" class="tab-btn active" data-type="revenue">Doanh số ngày</button>
+          <button type="button" class="tab-btn" data-type="expense">Chi phí tháng</button>
+          <button type="button" class="tab-btn" data-type="startup">Vốn đầu vào</button>
+        </div>
+
+        <form id="entryForm">
+          <input type="hidden" id="entryId" />
+          <input type="hidden" id="entryType" value="revenue" />
+
+          <!-- Revenue fields -->
+          <div id="fields-revenue" class="form-grid">
+            <div class="field">
+              <label>Ngày</label>
+              <input type="date" class="input" id="revDate" required />
+            </div>
+            <div class="field">
+              <label>Thợ thực hiện</label>
+              <input type="text" class="input" id="revBarber" list="staffDatalist" placeholder="Hoàn" />
+              <datalist id="staffDatalist"></datalist>
+            </div>
+            <div class="field">
+              <label>Số khách</label>
+              <input type="number" min="0" step="1" class="input num" id="revCustomers" placeholder="0" />
+            </div>
+            <div class="field">
+              <label>Nguồn nhập</label>
+              <select class="select" id="revSource">
+                <option value="manual">Tự nhập</option>
+                <option value="photo">Từ ảnh gửi</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Tiền mặt (Cash / TM)</label>
+              <input type="number" min="0" step="0.01" class="input num" id="revCash" placeholder="0.00" />
+            </div>
+            <div class="field">
+              <label>Thẻ / CK (Card / CK)</label>
+              <input type="number" min="0" step="0.01" class="input num" id="revCard" placeholder="0.00" />
+            </div>
+            <div class="field full">
+              <label>Tiền Tip (giữ riêng cho thợ nếu đã tắt chia chung)</label>
+              <input type="number" min="0" step="0.01" class="input num" id="revTip" placeholder="0.00" />
+            </div>
+            <div class="field full">
+              <label>Ghi chú dịch vụ / Chi tiết (chạm nhanh theo bảng giá Boy35)</label>
+              <textarea class="textarea" id="revNote" placeholder="Ví dụ: 5× cắt nam (13€), 1× gội+cắt (15€)..."></textarea>
+              <div class="tag-row">
+                <button type="button" class="quick-tag" data-append="revNote" data-text="Cắt nam (13€)">+ Cắt nam 13€</button>
+                <button type="button" class="quick-tag" data-append="revNote" data-text="Cạo râu (10€)">+ Cạo râu 10€</button>
+                <button type="button" class="quick-tag" data-append="revNote" data-text="Combo tóc+râu (23€)">+ Combo 23€</button>
+                <button type="button" class="quick-tag" data-append="revNote" data-text="Trẻ em (12€)">+ Trẻ em 12€</button>
+                <button type="button" class="quick-tag" data-append="revNote" data-text="Gội+cắt (15€)">+ Gội+cắt 15€</button>
+                <button type="button" class="quick-tag" data-append="revNote" data-text="Gội+sấy+styling (14€)">+ Styling 14€</button>
+                <button type="button" class="quick-tag" data-append="revNote" data-text="Gội+massage 20p (15€)">+ Massage 15€</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Expense fields -->
+          <div id="fields-expense" class="form-grid" style="display:none;">
+            <div class="field">
+              <label>Ngày chi</label>
+              <input type="date" class="input" id="expDate" />
+            </div>
+            <div class="field">
+              <label>Danh mục</label>
+              <select class="select" id="expCategory"></select>
+            </div>
+            <div class="field full">
+              <label>Nội dung khoản chi</label>
+              <input type="text" class="input" id="expTitle" placeholder="Ví dụ: Tiền thuê mặt bằng tháng 12" />
+            </div>
+            <div class="field">
+              <label>Số tiền</label>
+              <input type="number" min="0" step="0.01" class="input num" id="expAmount" placeholder="0.00" />
+            </div>
+            <div class="field">
+              <label>Thanh toán bằng</label>
+              <select class="select" id="expPayment">
+                <option value="cash">Tiền mặt</option>
+                <option value="card">Thẻ</option>
+                <option value="transfer">Chuyển khoản</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Ai chi khoản này</label>
+              <select class="select" id="expPaidBy">
+                <option value="shop">Quỹ tiệm</option>
+                <option value="manager">Quản lý cửa hàng (Anh)</option>
+                <option value="partner1" id="expOptP1">Kiên</option>
+                <option value="partner2" id="expOptP2">Xô</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Nguồn nhập</label>
+              <select class="select" id="expSource">
+                <option value="manual">Tự nhập</option>
+                <option value="photo">Từ ảnh hóa đơn</option>
+              </select>
+            </div>
+            <div class="field full" style="justify-content:center;">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer; color:var(--text);">
+                <input type="checkbox" id="expRecurring" style="width:16px; height:16px;" />
+                Chi cố định hàng tháng
+              </label>
+            </div>
+            <div class="field full">
+              <label>Ghi chú thêm</label>
+              <textarea class="textarea" id="expNote" placeholder="Số hóa đơn, nhà cung cấp..."></textarea>
+            </div>
+          </div>
+
+          <!-- Startup fields -->
+          <div id="fields-startup" class="form-grid" style="display:none;">
+            <div class="field">
+              <label>Ngày chi</label>
+              <input type="date" class="input" id="capDate" />
+            </div>
+            <div class="field">
+              <label>Hạng mục đầu tư</label>
+              <select class="select" id="capCategory"></select>
+            </div>
+            <div class="field full">
+              <label>Tên hạng mục</label>
+              <input type="text" class="input" id="capTitle" placeholder="Ví dụ: Mua 2 ghế cắt tóc, sửa mặt bằng..." />
+            </div>
+            <div class="field">
+              <label>Số tiền</label>
+              <input type="number" min="0" step="0.01" class="input num" id="capAmount" placeholder="0.00" />
+            </div>
+            <div class="field">
+              <label>Ai chi / Đóng góp</label>
+              <select class="select" id="capPaidBy">
+                <option value="shared">Chia chung 50/50</option>
+                <option value="partner1" id="capOptP1">Người 1</option>
+                <option value="partner2" id="capOptP2">Người 2</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Nguồn nhập</label>
+              <select class="select" id="capSource">
+                <option value="manual">Tự nhập</option>
+                <option value="photo">Từ ảnh hóa đơn</option>
+              </select>
+            </div>
+            <div class="field full">
+              <label>Ghi chú</label>
+              <textarea class="textarea" id="capNote" placeholder="Cửa hàng mua, bảo hành, chi tiết..."></textarea>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="cancelEntryBtn">Hủy</button>
+        <button type="submit" form="entryForm" class="btn btn-primary" id="saveEntryBtn">Lưu số liệu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Mobile More Menu -->
+  <div class="modal-backdrop" id="moreModalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Menu Boy35 Komárno</h3>
+        <button class="btn btn-ghost btn-icon" id="closeMoreModal" aria-label="Đóng">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="gap:8px;">
+        <button class="btn" style="justify-content:flex-start; padding:12px 14px;" data-more-view="staff">✂️ Thợ, Quỹ tiền mặt & Lịch hẹn</button>
+        <button class="btn" style="justify-content:flex-start; padding:12px 14px;" data-more-view="startup">🏠 Vốn đầu vào mở quán</button>
+        <button class="btn" style="justify-content:flex-start; padding:12px 14px;" data-more-view="reports">📄 Xuất báo cáo (Excel / PDF / Zalo)</button>
+        <button class="btn" style="justify-content:flex-start; padding:12px 14px;" data-more-view="settings">⚙️ Cài đặt & Hướng dẫn cài app</button>
+        <button class="btn" style="justify-content:flex-start; padding:12px 14px;" id="themeToggleMobile">🌗 Đổi giao diện Sáng / Tối</button>
+        <button class="btn btn-danger" style="justify-content:flex-start; padding:12px 14px; display:none;" id="lockAppMobile">🔒 Khóa / Đăng xuất</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Cash Handover -->
+  <div class="modal-backdrop" id="handoverModalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="handoverModalTitle">Ghi bàn giao tiền mặt</h3>
+        <button class="btn btn-ghost btn-icon" id="closeHandoverModal" aria-label="Đóng">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="handoverForm" class="form-grid">
+          <input type="hidden" id="hoId" />
+          <div class="field">
+            <label>Ngày bàn giao</label>
+            <input type="date" class="input" id="hoDate" required />
+          </div>
+          <div class="field">
+            <label>Khoảng ngày đối soát</label>
+            <input type="text" class="input" id="hoPeriod" placeholder="Ví dụ: 28/12 - 30/12" />
+          </div>
+          <div class="field">
+            <label>Người nhận tiền mặt</label>
+            <input type="text" class="input" id="hoTakenBy" placeholder="Toán / Kiên..." required />
+          </div>
+          <div class="field">
+            <label>Số tiền mặt thực tế nhận</label>
+            <input type="number" step="0.01" min="0" class="input num" id="hoAmount" required />
+          </div>
+          <div class="field full">
+            <label>Ghi chú đối soát</label>
+            <textarea class="textarea" id="hoNote" placeholder="Ví dụ: TM thu 81€ - Hoàn ứng 50€ = 31€ (ngoài ra có 41€ CK)"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="cancelHandoverBtn">Hủy</button>
+        <button type="submit" form="handoverForm" class="btn btn-primary">Lưu bàn giao</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Appointment / Booking -->
+  <div class="modal-backdrop" id="bookingModalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="bookingModalTitle">Thêm khách đặt lịch</h3>
+        <button class="btn btn-ghost btn-icon" id="closeBookingModal" aria-label="Đóng">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="bookingForm" class="form-grid">
+          <input type="hidden" id="bkId" />
+          <div class="field">
+            <label>Ngày / Giờ hẹn</label>
+            <input type="text" class="input" id="bkWhen" placeholder="Ví dụ: 31/12 hoặc Thứ 4 10:00" required />
+          </div>
+          <div class="field">
+            <label>Số điện thoại</label>
+            <input type="tel" class="input num" id="bkPhone" placeholder="+421 ..." required />
+          </div>
+          <div class="field">
+            <label>Thợ cắt</label>
+            <input type="text" class="input" id="bkBarber" list="staffDatalist" placeholder="Hoàn" />
+          </div>
+          <div class="field">
+            <label>Trạng thái</label>
+            <select class="select" id="bkStatus">
+              <option value="pending">Chờ cắt</option>
+              <option value="done">Đã cắt</option>
+              <option value="cancelled">Hủy</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label>Ghi chú dịch vụ / Tên khách</label>
+            <input type="text" class="input" id="bkNote" placeholder="Cắt nam, combo, khách quen..." />
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="cancelBookingBtn">Hủy</button>
+        <button type="submit" form="bookingForm" class="btn btn-primary">Lưu lịch hẹn</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Printable A4 Report Container -->
+  <div class="print-report" id="printReport"></div>
+
+  <!-- Toast notifications -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Load optional seed data (allows offline double-click opening of index.html) -->
+  <script src="./data/encrypted-data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
