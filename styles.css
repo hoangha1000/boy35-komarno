@@ -73,14 +73,14 @@
 html, body {
   margin: 0;
   padding: 0;
-  height: 100%;
+  min-height: 100%;
   background: var(--bg);
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
 }
 
 button, input, select, textarea {
@@ -96,6 +96,7 @@ button, input, select, textarea {
 .app-shell {
   display: flex;
   min-height: 100vh;
+  overflow-x: clip;
 }
 
 .sidebar {
@@ -1247,13 +1248,23 @@ body.locked .lock-screen {
   }
 }
 
+table.table-compact {
+  min-width: 0 !important;
+  width: 100%;
+}
+
+table.table-compact td {
+  padding: 10px 12px;
+}
+
 @media (max-width: 900px) {
   .sidebar {
     display: none;
   }
   .main-area {
     margin-left: 0;
-    padding-bottom: calc(var(--bottomnav-h) + env(safe-area-inset-bottom, 0px) + 12px);
+    padding-top: calc(58px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(var(--bottomnav-h) + env(safe-area-inset-bottom, 0px) + 16px);
   }
   .bottom-nav {
     display: flex;
@@ -1262,16 +1273,39 @@ body.locked .lock-screen {
     display: block;
   }
   .topbar {
-    padding: 0 14px;
-    height: 58px;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 60;
+    padding: env(safe-area-inset-top, 0px) 12px 0;
+    height: calc(58px + env(safe-area-inset-top, 0px));
+    background: var(--bg-elevated);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border-bottom: 1px solid var(--border);
+  }
+  [data-theme="light"] .topbar {
+    background: var(--bg-elevated);
   }
   .page-title {
-    font-size: 15.5px;
+    font-size: 14.5px;
+    max-width: 92px;
   }
   .month-label {
-    min-width: 90px;
+    min-width: 82px;
     font-size: 12px;
-    padding: 0 6px;
+    padding: 0 4px;
+  }
+  .month-picker button {
+    width: 28px;
+    height: 28px;
+  }
+  .topbar-right {
+    gap: 6px;
+  }
+  .topbar-right .btn {
+    padding: 7px 9px;
   }
   .content {
     padding: 14px 12px 24px;
