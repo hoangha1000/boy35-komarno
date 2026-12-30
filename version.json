@@ -1,7 +1,7 @@
 {
-  "appVersion": "2.3.0",
-  "updatedAt": "2026-12-30T23:00:00+01:00",
-  "notes": "Thêm màn hình đăng nhập & mã hóa dữ liệu AES-256-GCM để triển khai web 24/7 an toàn cho iPhone Kiên & Xô.",
-  "dataUpdatedAt": "2026-12-30T21:43:51.549Z",
-  "deployedAt": "2026-12-30T22:01:26.926Z"
+  "appVersion": "2.3.1",
+  "updatedAt": "2026-12-30T23:28:00+01:00",
+  "notes": "Thêm chi phí quảng cáo 50€ (Quản lý / Anh đã chi). Tổng chi phí T12: 1.209€, tổng anh chi hộ: 82€.",
+  "dataUpdatedAt": "2026-12-30T22:30:07.148Z",
+  "deployedAt": "2026-12-30T22:30:35.043Z"
 }
