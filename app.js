@@ -6,7 +6,7 @@
 
 const STORAGE_KEY = 'boy35_komarno_data_v1';
 const AUTH_SESSION_KEY = 'boy35_auth_session_v1';
-const APP_VERSION = '2.3.1';
+const APP_VERSION = '2.3.2';
 const IS_ENCRYPTED_MODE = Boolean(window.BOY35_ENCRYPTED_DATA);
 let pendingUpdateInfo = null;
 let updateDismissedKey = '';
@@ -1295,16 +1295,26 @@ function renderStaffView() {
   const m = calcMonth(selectedMonth);
   const salaryExpenses = m.expenses.filter((e) => e.category === 'salary');
   const totalSalaryPaid = round2(salaryExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0));
-  const salaryCashPaid = round2(salaryExpenses.filter((e) => e.paymentMethod === 'cash').reduce((s, e) => s + (Number(e.amount) || 0), 0));
+  // Chỉ trừ ứng lương lấy từ tiền mặt quầy (Quỹ tiệm), KHÔNG trừ khoản do Kiên/Xô/Quản lý bỏ tiền riêng trả!
+  const salaryCashFromDrawer = round2(
+    salaryExpenses
+      .filter((e) => e.paymentMethod === 'cash' && (!e.paidBy || e.paidBy === 'shop'))
+      .reduce((s, e) => s + (Number(e.amount) || 0), 0)
+  );
+  const managerPaidCash = round2(
+    m.expenses
+      .filter((e) => e.paidBy === 'manager' && e.paymentMethod === 'cash')
+      .reduce((s, e) => s + (Number(e.amount) || 0), 0)
+  );
 
   const handovers = (state.cashHandovers || [])
     .filter((h) => (h.date || '').startsWith(selectedMonth))
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const totalHandedOver = round2(handovers.reduce((s, h) => s + (Number(h.amount) || 0), 0));
 
-  // Cash flow check at counter (cash collected - cash salary advances - cash handed over)
-  const cashAfterSalary = round2(m.totalCash - salaryCashPaid);
-  const cashRemainingAtShop = round2(cashAfterSalary - totalHandedOver);
+  // Đối soát tiền mặt thực tế anh đang cầm: TM thu − ứng lương từ quầy − Quản lý đã chi hộ
+  const cashNetToHandover = round2(m.totalCash - salaryCashFromDrawer - managerPaidCash);
+  const cashRemainingAfterHandover = round2(cashNetToHandover - totalHandedOver);
 
   // Per-barber aggregation
   const byBarber = {};
@@ -1398,24 +1408,25 @@ function renderStaffView() {
   document.getElementById('handoverSummaryBar').innerHTML = `
     <div class="partner-split-grid" style="margin-bottom:14px; grid-template-columns: repeat(4, minmax(0, 1fr));">
       <div class="partner-box" style="padding:11px 13px;">
-        <span class="text-muted" style="font-size:11.5px;">TM thu trong tháng</span>
+        <span class="text-muted" style="font-size:11.5px;">TM thu tại quán</span>
         <strong class="num text-green" style="font-size:16px;">${formatMoney(m.totalCash)}</strong>
       </div>
       <div class="partner-box" style="padding:11px 13px;">
-        <span class="text-muted" style="font-size:11.5px;">Trừ ứng lương bằng TM</span>
-        <strong class="num text-red" style="font-size:16px;">− ${formatMoney(salaryCashPaid)}</strong>
+        <span class="text-muted" style="font-size:11.5px;">Ứng lương từ TM quầy</span>
+        <strong class="num text-red" style="font-size:16px;">− ${formatMoney(salaryCashFromDrawer)}</strong>
       </div>
       <div class="partner-box" style="padding:11px 13px;">
-        <span class="text-muted" style="font-size:11.5px;">Chủ đã lấy về</span>
-        <strong class="num text-gold" style="font-size:16px;">− ${formatMoney(totalHandedOver)}</strong>
+        <span class="text-muted" style="font-size:11.5px;">Quản lý (Anh) mua hộ</span>
+        <strong class="num text-red" style="font-size:16px;">− ${formatMoney(managerPaidCash)}</strong>
       </div>
-      <div class="partner-box" style="padding:11px 13px;">
-        <span class="text-muted" style="font-size:11.5px;">Còn đối chiếu (trước chi vặt)</span>
-        <strong class="num" style="font-size:16px;">${formatMoney(cashRemainingAtShop)}</strong>
+      <div class="partner-box" style="padding:11px 13px; border-color:var(--gold-border);">
+        <span class="text-gold" style="font-size:11.5px;">TM thực tế cần bàn giao</span>
+        <strong class="num text-gold" style="font-size:17px;">${formatMoney(cashNetToHandover)}</strong>
       </div>
     </div>
     <div style="font-size:12px; color:var(--text-soft); margin-bottom:10px;">
-      * Ghi chú: Doanh thu CK/Thẻ (${formatMoney(m.totalCard)}) vào thẳng tài khoản ngân hàng, không tính trong tiền mặt két. Tiền lẻ quỹ Kassa (${formatMoney((m.expenses.find((e) => /kassa/i.test(e.title || '')) || { amount: 50 }).amount)} cố định) được giữ riêng ở ngăn kéo.
+      * Ghi chú: Doanh thu CK/Thẻ (${formatMoney(m.totalCard)}) vào thẳng tài khoản ngân hàng. Các khoản ứng/chi do <strong>Kiên / Xô</strong> tự bỏ tiền riêng không trừ vào tiền mặt quầy. Tiền lẻ quỹ Kassa (${formatMoney((m.expenses.find((e) => /kassa/i.test(e.title || '')) || { amount: 50 }).amount)} cố định) giữ riêng ở ngăn kéo.
+      ${totalHandedOver > 0 ? `<br/>• Đã ghi chú bàn giao/cầm: <strong class="num">${formatMoney(totalHandedOver)}</strong> · Chênh lệch chưa bàn giao: <strong class="num">${formatMoney(cashRemainingAfterHandover)}</strong>` : ''}
     </div>
   `;
 
