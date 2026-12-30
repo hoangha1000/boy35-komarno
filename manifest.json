@@ -1,0 +1,31 @@
+{
+  "name": "Boy35 Komárno",
+  "short_name": "Boy35",
+  "description": "Phần mềm quản lý doanh số, thu chi, chi phí đầu vào và chia lợi nhuận 2 người cho tiệm tóc Boy35 Komárno",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0F0F12",
+  "theme_color": "#0F0F12",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
