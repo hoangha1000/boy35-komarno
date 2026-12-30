@@ -6,7 +6,7 @@
 
 const STORAGE_KEY = 'boy35_komarno_data_v1';
 const AUTH_SESSION_KEY = 'boy35_auth_session_v1';
-const APP_VERSION = '2.3.2';
+const APP_VERSION = '2.4.0';
 const IS_ENCRYPTED_MODE = Boolean(window.BOY35_ENCRYPTED_DATA);
 let pendingUpdateInfo = null;
 let updateDismissedKey = '';
@@ -1184,32 +1184,31 @@ function renderSplitView() {
       </div>
 
       <div class="table-wrap" style="margin-bottom:18px;">
-        <table>
+        <table class="table-compact">
           <tbody>
             <tr>
               <td class="fw-600">1. Tổng doanh thu (${m.daysRecorded} ngày, ${m.totalCustomers} khách)</td>
-              <td class="text-right num fw-700 text-green">${formatMoney(m.totalRevenue)}</td>
+              <td class="text-right num fw-700 text-green" style="white-space:nowrap;">${formatMoney(m.totalRevenue)}</td>
             </tr>
             <tr>
-              <td class="text-muted" style="padding-left:28px;">• Tiền mặt: ${formatMoney(m.totalCash)} | Thẻ/CK: ${formatMoney(m.totalCard)} | Tip: ${formatMoney(m.totalTip)} (${m.includeTip ? 'đã gộp chia' : 'để riêng từng thợ'})</td>
-              <td class="text-right"></td>
+              <td colspan="2" class="text-muted" style="padding-left:20px; font-size:12px;">• Tiền mặt: ${formatMoney(m.totalCash)} · Thẻ/CK: ${formatMoney(m.totalCard)} · Tip: ${formatMoney(m.totalTip)} (${m.includeTip ? 'đã gộp chia' : 'để riêng từng thợ'})</td>
             </tr>
             <tr>
-              <td class="fw-600">2. Tổng chi phí hàng tháng (${m.expenses.length} khoản)</td>
-              <td class="text-right num fw-700 text-red">− ${formatMoney(m.totalExpenses)}</td>
+              <td class="fw-600">2. Tổng chi phí tháng (${m.expenses.length} khoản)</td>
+              <td class="text-right num fw-700 text-red" style="white-space:nowrap;">− ${formatMoney(m.totalExpenses)}</td>
             </tr>
             <tr style="background:var(--bg-input);">
               <td class="fw-700">= 3. Lợi nhuận ròng (Lãi / Lỗ)</td>
-              <td class="text-right num fw-700 ${m.netProfit >= 0 ? 'text-gold' : 'text-red'}" style="font-size:16px;">${formatMoney(m.netProfit, true)}</td>
+              <td class="text-right num fw-700 ${m.netProfit >= 0 ? 'text-gold' : 'text-red'}" style="font-size:16px; white-space:nowrap;">${formatMoney(m.netProfit, true)}</td>
             </tr>
             ${m.reinvestPct > 0 ? `
               <tr>
                 <td class="fw-600">4. Trích lại quỹ tái đầu tư / trả vốn (${m.reinvestPct}%)</td>
-                <td class="text-right num">− ${formatMoney(m.reinvestAmount)}</td>
+                <td class="text-right num" style="white-space:nowrap;">− ${formatMoney(m.reinvestAmount)}</td>
               </tr>
               <tr style="background:var(--bg-input);">
                 <td class="fw-700">= 5. Số tiền đem chia cho 2 người</td>
-                <td class="text-right num fw-700 text-green">${formatMoney(m.distributable)}</td>
+                <td class="text-right num fw-700 text-green" style="white-space:nowrap;">${formatMoney(m.distributable)}</td>
               </tr>
             ` : ''}
           </tbody>
