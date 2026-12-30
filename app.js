@@ -6,7 +6,7 @@
 
 const STORAGE_KEY = 'boy35_komarno_data_v1';
 const AUTH_SESSION_KEY = 'boy35_auth_session_v1';
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.3.1';
 const IS_ENCRYPTED_MODE = Boolean(window.BOY35_ENCRYPTED_DATA);
 let pendingUpdateInfo = null;
 let updateDismissedKey = '';
