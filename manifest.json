@@ -2,7 +2,7 @@
   "name": "Boy35 Komárno",
   "short_name": "Boy35",
   "description": "Phần mềm quản lý doanh số, thu chi, chi phí đầu vào và chia lợi nhuận 2 người cho tiệm tóc Boy35 Komárno",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
