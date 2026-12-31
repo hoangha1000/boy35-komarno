@@ -1,7 +1,7 @@
 {
-  "appVersion": "2.4.0",
-  "updatedAt": "2026-12-30T23:46:00+01:00",
-  "notes": "Sửa lỗi thanh chọn tháng trên iPhone bị che dưới tai thỏ/Dynamic Island và bị trôi khi kéo; tối ưu bảng Chia lãi hiển thị đủ cột số tiền trên màn hình nhỏ.",
+  "appVersion": "2.4.1",
+  "updatedAt": "2026-12-31T15:18:00+01:00",
+  "notes": "Chống màn hình trắng trên iOS PWA (cache dự phòng dữ liệu mã hóa, nền tối tức thì, sửa đường dẫn manifest start_url cho GitHub Pages).",
   "dataUpdatedAt": "2026-12-30T22:37:07.981Z",
-  "deployedAt": "2026-12-30T22:46:43.329Z"
+  "deployedAt": "2026-12-31T14:18:25.960Z"
 }
